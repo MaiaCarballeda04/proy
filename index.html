@@ -3,1104 +3,362 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador Conceptual de Propulsión Nuclear Eléctrica (NEP)</title>
+    <title>Simulador NEP - Ironside Team</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #05050a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        /* Interfaz de usuario elegante y técnica */
+        #ui-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            background: rgba(10, 15, 30, 0.85);
+            border: 1px solid #00f0ff;
+            border-radius: 8px;
+            padding: 20px;
+            width: 320px;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+            pointer-events: auto;
+        }
+        h1 {
+            font-size: 1.2rem;
+            margin-top: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #00f0ff;
+            border-bottom: 1px solid rgba(0, 240, 255, 0.3);
+            padding-bottom: 8px;
+        }
+        .parameter {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #8ab4f8;
+            margin-bottom: 5px;
+        }
+        .value {
+            float: right;
+            font-weight: bold;
+            color: #fff;
+        }
+        input[type="range"] {
+            width: 100%;
+            background: #1a233a;
+            accent-color: #00f0ff;
+        }
+        .alert-box {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .safe { background: rgba(0, 255, 100, 0.2); border: 1px solid #00ff64; color: #00ff64; }
+        .danger { background: rgba(255, 0, 50, 0.2); border: 1px solid #ff0032; color: #ff0032; }
+        .warning { background: rgba(255, 170, 0, 0.2); border: 1px solid #ffa000; color: #ffa000; }
+    </style>
+    <!-- Cargamos Three.js y OrbitControls para poder girar la cámara con el mouse -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script>
-        window.MathJax = {
-            tex: {
-                inlineMath: [['$', '$'], ['\\(', '\\)']],
-                displayMath: [['$$', '$$']]
-            }
-        };
-    </script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    <style>
-        :root {
-            --bg-main: #0B0F19;
-            --bg-card: #151D30;
-            --primary: #00F0FF;
-            --secondary: #FF007A;
-            --text-main: #E2E8F0;
-            --text-muted: #94A3B8;
-            --border: #24324F;
-            --success: #10B981;
-            --warning: #F59E0B;
-            --danger: #EF4444;
-            --patrio-blue: #7EE0FB;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        header {
-            background-color: var(--bg-card);
-            padding: 1.5rem 2rem;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .header-text h1 {
-            color: white;
-            font-size: 1.8rem;
-            letter-spacing: 0.5px;
-        }
-
-        .header-text h1 span {
-            color: var(--primary);
-        }
-
-        .header-text p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-            margin-top: 0.4rem;
-        }
-
-        .flag-container {
-            display: flex;
-            flex-direction: column;
-            width: 45px;
-            height: 25px;
-            border-radius: 4px;
-            overflow: hidden;
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        .flag-stripe { height: 33.33%; }
-        .flag-blue { background-color: #74C4F2; }
-        .flag-white { 
-            background-color: #FFFFFF; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-        }
-        .flag-sun {
-            width: 6px;
-            height: 6px;
-            background-color: #F2B705;
-            border-radius: 50%;
-        }
-
-        .main-container {
-            display: flex;
-            flex: 1;
-            height: calc(100vh - 90px);
-            position: relative;
-        }
-
-        .sidebar {
-            width: 380px;
-            background-color: var(--bg-card);
-            border-right: 1px solid var(--border);
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-            overflow-y: auto;
-        }
-
-        .content-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            background-color: var(--bg-main);
-        }
-
-        .section-title {
-            font-size: 1.1rem;
-            color: white;
-            border-left: 4px solid var(--primary);
-            padding-left: 0.6rem;
-            margin-bottom: 1rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .control-group {
-            background: rgba(11, 15, 25, 0.6);
-            padding: 1rem;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
-
-        .control-group label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.9rem;
-            color: var(--text-main);
-            margin-bottom: 0.5rem;
-        }
-
-        .control-group label span.value {
-            color: var(--primary);
-            font-weight: bold;
-        }
-
-        .control-group input[type="range"] {
-            width: 100%;
-            accent-color: var(--primary);
-            cursor: pointer;
-            margin-top: 0.3rem;
-        }
-
-        .control-group select {
-            width: 100%;
-            background-color: var(--bg-main);
-            border: 1px solid var(--border);
-            color: white;
-            padding: 0.5rem;
-            border-radius: 4px;
-            outline: none;
-            cursor: pointer;
-        }
-
-        .param-note {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-top: 0.5rem;
-            line-height: 1.3;
-        }
-
-        .tabs-nav {
-            display: flex;
-            background-color: var(--bg-card);
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 0;
-            z-index: 10;
-        }
-
-        .tab-btn {
-            flex: 1;
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            padding: 1rem;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-align: center;
-            border-bottom: 2px solid transparent;
-        }
-
-        .tab-btn:hover {
-            color: white;
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .tab-btn.active {
-            color: var(--primary);
-            border-bottom-color: var(--primary);
-            background: rgba(0, 240, 255, 0.04);
-        }
-
-        .tab-content {
-            display: none;
-            padding: 2rem;
-            max-width: 1000px;
-            margin: 0 auto;
-            width: 100%;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        .grid-outputs {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-
-        .output-card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 1.2rem;
-            text-align: center;
-        }
-
-        .output-card .label {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            margin-bottom: 0.3rem;
-        }
-
-        .output-card .value {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: white;
-        }
-
-        .output-card .unit {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            margin-left: 0.2rem;
-        }
-
-        .viewer-container {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 1.5rem;
-            margin-bottom: 2rem;
-        }
-
-        .canvas-wrapper {
-            position: relative;
-            width: 100%;
-            height: 420px;
-            background-color: #050811;
-            border-radius: 6px;
-            overflow: hidden;
-            border: 1px solid rgba(0, 240, 255, 0.1);
-            cursor: grab;
-        }
-
-        .canvas-wrapper:active {
-            cursor: grabbing;
-        }
-
-        .viewer-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1rem;
-        }
-
-        .viewer-title {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            color: var(--primary);
-            font-weight: 600;
-            letter-spacing: 0.5px;
-        }
-
-        .btn-reset {
-            background: rgba(0, 240, 255, 0.1);
-            border: 1px solid rgba(0, 240, 255, 0.3);
-            color: var(--primary);
-            padding: 0.3rem 0.8rem;
-            border-radius: 4px;
-            font-size: 0.8rem;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn-reset:hover {
-            background: rgba(0, 240, 255, 0.2);
-        }
-
-        .status-box {
-            padding: 1rem;
-            border-radius: 6px;
-            margin-bottom: 1.5rem;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.95rem;
-        }
-
-        .status-box.valid {
-            background-color: rgba(16, 185, 129, 0.15);
-            border: 1px solid var(--success);
-            color: var(--success);
-        }
-
-        .status-box.warning {
-            background-color: rgba(245, 158, 11, 0.15);
-            border: 1px solid var(--warning);
-            color: var(--warning);
-        }
-
-        .status-box.invalid {
-            background-color: rgba(239, 68, 68, 0.15);
-            border: 1px solid var(--danger);
-            color: var(--danger);
-        }
-
-        .tech-block {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .tech-block h3 {
-            color: white;
-            font-size: 1.15rem;
-            margin-bottom: 0.8rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-        }
-
-        .tech-block h3 span.badge {
-            background: rgba(0, 240, 255, 0.1);
-            color: var(--primary);
-            font-size: 0.75rem;
-            padding: 0.2rem 0.5rem;
-            border-radius: 4px;
-            border: 1px solid rgba(0, 240, 255, 0.2);
-            text-transform: uppercase;
-        }
-
-        .tech-block p {
-            font-size: 0.95rem;
-            line-height: 1.6;
-            color: var(--text-main);
-            margin-bottom: 1rem;
-            text-align: justify;
-        }
-
-        .tech-block ul, .tech-block ol {
-            margin-left: 1.5rem;
-            margin-bottom: 1rem;
-            color: var(--text-main);
-            font-size: 0.95rem;
-        }
-
-        .tech-block li {
-            margin-bottom: 0.5rem;
-            line-height: 1.5;
-        }
-        
-        .integration-diagram {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 0.8rem;
-            background: rgba(11, 15, 25, 0.8);
-            padding: 1.2rem;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            margin: 1.5rem 0;
-        }
-        
-        .diagram-node {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-left: 3px solid var(--primary);
-            padding: 0.6rem 1rem;
-            border-radius: 4px;
-            text-align: center;
-            flex: 1;
-            min-width: 130px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: white;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-        }
-        
-        .diagram-node span {
-            display: block;
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            font-weight: normal;
-            margin-top: 0.2rem;
-        }
-        
-        .diagram-arrow {
-            color: var(--secondary);
-            font-weight: bold;
-            font-size: 1.2rem;
-        }
-        
-        .tech-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.9rem;
-        }
-        
-        .tech-table th, .tech-table td {
-            border: 1px solid var(--border);
-            padding: 0.6rem 0.8rem;
-            text-align: left;
-        }
-        
-        .tech-table th {
-            background-color: rgba(0, 240, 255, 0.05);
-            color: var(--primary);
-            text-transform: uppercase;
-            font-size: 0.8rem;
-        }
-        
-        .tech-table tr:nth-child(even) {
-            background-color: rgba(255,255,255,0.01);
-        }
-        
-        .grid-scalability {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 1rem;
-            margin-top: 1rem;
-            width: 100%;
-        }
-        
-        .scale-card {
-            background: rgba(11, 15, 25, 0.5);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 1rem;
-            border-top: 3px solid var(--secondary);
-            flex: 1 1 calc(33.333% - 1rem);
-            min-width: 150px;
-        }
-        
-        .scale-card h4 {
-            color: white;
-            font-size: 0.95rem;
-            margin-bottom: 0.4rem;
-            display: flex;
-            justify-content: space-between;
-        }
-        
-        .scale-card p {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 0;
-            line-height: 1.4;
-        }
-
-        .equation-container {
-            background-color: rgba(11, 15, 25, 0.9);
-            border-radius: 6px;
-            border-left: 4px solid var(--secondary);
-            padding: 1.2rem;
-            margin: 1.2rem 0;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
-        }
-
-        .eq-expl {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            font-style: normal;
-            line-height: 1.4;
-            border-top: 1px solid rgba(255, 255, 255, 0.05);
-            padding-top: 0.5rem;
-            margin-top: 0.5rem;
-        }
-
-        .source-box {
-            background-color: rgba(0, 240, 255, 0.02);
-            border: 1px dashed var(--border);
-            border-radius: 6px;
-            padding: 1rem;
-            margin-top: 1rem;
-        }
-        .source-box h4 {
-            font-size: 0.9rem;
-            color: var(--primary);
-            margin-bottom: 0.5rem;
-            text-transform: uppercase;
-        }
-        .source-link {
-            display: block;
-            font-size: 0.85rem;
-            color: #74C4F2;
-            text-decoration: none;
-            margin-bottom: 0.3rem;
-            font-family: monospace;
-        }
-        .source-link:hover {
-            text-decoration: underline;
-            color: var(--primary);
-        }
-
-        @media (max-width: 900px) {
-            .main-container { flex-direction: column; height: auto; }
-            .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
-            .content-area { overflow-y: visible; }
-        }
-    </style>
 </head>
 <body>
 
-    <header>
-        <div class="header-text">
-            <h1>Arquitectura <span>NEP</span> Estructural</h1>
-            <p>Simulador conceptual de propulsión nuclear eléctrica para misiones científicas de espacio profundo</p>
-        </div>
-        <div class="flag-container" title="Desarrollo Tecnológico de Matriz Nacional Argentina">
-            <div class="flag-stripe flag-blue"></div>
-            <div class="flag-stripe flag-white"><div class="flag-sun"></div></div>
-            <div class="flag-stripe flag-blue"></div>
-        </div>
-    </header>
+    <div id="canvas-container"></div>
 
-    <div class="main-container">
+    <div id="ui-container">
+        <h1>Simulador NEP - Ironside</h1>
+        <p style="font-size: 0.75rem; color: #aaa; margin-top:-5px;">Misión de Exploración a 16 Psyche</p>
         
-        <aside class="sidebar">
-            <h2 class="section-title">Parámetros de Entrada</h2>
-            
-            <div class="control-group">
-                <label for="propellant">Gas Propelente</label>
-                <select id="propellant" onchange="calculatePhysics()">
-                    <option value="krypton">Criptón (Kr) - menor erosión de rejillas, costo eficiente.</option>
-                    <option value="xenon">Xenón (Xe) - Alternativa comercial pesada y mayor densidad de empuje</option>
-                </select>
-                <div id="propellant-note" class="param-note"></div>
-            </div>
+        <!-- Controles interactivos que modifican la física en tiempo real -->
+        <div class="parameter">
+            <label>Área de Radiador: <span id="area-val" class="value">120 m²</span></label>
+            <input type="range" id="slider-area" min="40" max="300" value="120">
+        </div>
 
-            <div class="control-group">
-                <label for="voltage">Voltaje de Aceleración (V) <span id="voltage-val" class="value">2500 V</span></label>
-                <input type="range" id="voltage" min="1000" max="5000" step="100" value="2500" oninput="calculatePhysics()">
-                <div class="param-note">Afecta la diferencia de potencial electrostático en las rejillas iónicas.</div>
-            </div>
+        <div class="parameter">
+            <label>Voltaje de Rejillas: <span id="volt-val" class="value">2500 V</span></label>
+            <input type="range" id="slider-voltage" min="1000" max="5000" value="2500">
+        </div>
 
-            <div class="control-group">
-                <label for="power">Potencia Térmica del Reactor (Q<sub>th</sub>) <span id="power-val" class="value">500 kW</span></label>
-                <input type="range" id="power" min="100" max="1500" step="50" value="500" oninput="calculatePhysics()">
-                <div class="param-note">Calor térmico total bruto generado por las barras de combustible del núcleo de fisión.</div>
-            </div>
+        <div class="parameter">
+            <label>Propelente seleccionado:</label>
+            <select id="propelente-select" style="width:100%; background:#101726; color:#fff; border:1px solid #00f0ff; padding:5px; border-radius:4px;">
+                <option value="Kr">Criptón (Kr) - Económico</option>
+                <option value="Xe">Xenón (Xe) - Rendimiento Premium</option>
+            </select>
+        </div>
 
-            <div class="control-group">
-                <label for="area">Área Total de Radiadores (A) <span id="area-val" class="value">120 m²</span></label>
-                <input type="range" id="area" min="40" max="300" step="10" value="120" oninput="calculatePhysics()">
-                <div class="param-note">Superficie neta disponible para emitir radiación infrarroja de desecho al vacío.</div>
-            </div>
-        </aside>
+        <!-- Telemetría calculada -->
+        <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; margin-top: 15px; font-size: 0.85rem;">
+            <div>Potencia Térmica: <span class="value" style="color: #ffaa00;">500 kWt</span></div>
+            <div>Potencia Eléctrica: <span class="value" style="color: #00f0ff;">175 kWe (35%)</span></div>
+            <div>Calor Disipado: <span class="value">325 kWt</span></div>
+            <div style="margin-top: 5px;">Temp. Radiador: <span id="temp-val" class="value" style="color: #ffaa00;">482.4 °C</span></div>
+            <div>Velocidad de Escape: <span id="ve-val" class="value">33.85 km/s</span></div>
+            <div>Impulso Específico (Isp): <span id="isp-val" class="value">3452 s</span></div>
+        </div>
 
-        <main class="content-area">
-            
-            <nav class="tabs-nav">
-                <button class="tab-btn active" onclick="switchTab(event, 'tab-dashboard')">Diagnóstico Automático</button>
-                <button class="tab-btn" onclick="switchTab(event, 'tab-defense')">Ficha técnica</button>
-            </nav>
-
-            <div id="tab-dashboard" class="tab-content active">
-                <h2 class="section-title">Resultados de la Simulación</h2>
-                
-                <div id="thermal-status" class="status-box"></div>
-
-                <div class="grid-outputs">
-                    <div class="output-card">
-                        <div class="label">Velocidad de Escape (v<sub>e</sub>)</div>
-                        <div id="out-ve" class="value">0.0</div>
-                        <div class="unit">km/s</div>
-                    </div>
-                    <div class="output-card">
-                        <div class="label">Impulso Específico (I<sub>sp</sub>)</div>
-                        <div id="out-isp" class="value">0</div>
-                        <div class="unit">segundos</div>
-                    </div>
-                    <div class="output-card">
-                        <div class="label">Potencia Eléctrica (P<sub>e</sub>)</div>
-                        <div id="out-pe" class="value">0</div>
-                        <div class="unit">kWe</div>
-                    </div>
-                    <div class="output-card">
-                        <div class="label">Temperatura de Radiadores</div>
-                        <div id="out-temp" class="value">0.0</div>
-                        <div class="unit">°C</div>
-                    </div>
-                </div>
-
-                <div class="viewer-container">
-                    <div class="viewer-header">
-                        <span class="viewer-title">Monitoreo de Rayos X: Silueta Estructural e Ingeniería Interna</span>
-                        <button class="btn-reset" onclick="resetView()">Centrar Vista</button>
-                    </div>
-                    <div id="canvas-3d-target" class="canvas-wrapper"></div>
-                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; text-align: right;">💡 Usa el control deslizante de 'Área' o 'Potencia' y observa cómo la maquinaría y los paneles cambian de tamaño.</p>
-                </div>
-
-                <div class="tech-block">
-                    <h3>Diagrama de Integración y Flujo del Sistema </h3>
-                    <p>A continuación se detalla la línea de acoplamiento de la arquitectura de la nave espacial. Este flujo describe visualmente la transición desde la generación de calor bruto hasta la transformación en empuje iónico neto:</p>
-                    <div class="integration-diagram">
-                        <div class="diagram-node">Reactor Nuclear<span>Núcleo Térmico (Q<sub>th</sub>)</span></div>
-                        <div class="diagram-arrow">➔</div>
-                        <div class="diagram-node">Conversión Brayton<span>Turbina de Gas He-Xe</span></div>
-                        <div class="diagram-arrow">➔</div>
-                        <div class="diagram-node">Distribución Eléctrica<span>Alternador Central (P<sub>e</sub>)</span></div>
-                        <div class="diagram-arrow">➔</div>
-                        <div class="diagram-node">Motores Iónicos<span>Aceleración Electrostática</span></div>
-                        <div class="diagram-arrow">➔</div>
-                        <div class="diagram-node">Radiadores Ténd.<span>Disipación Excedente</span></div>
-                    </div>
-                </div>
-                
-                <div class="tech-block">
-                    <h3>Principios Matemáticos</h3>
-                    <p>Las métricas del panel superior se calculan aplicando de manera continua las ecuaciones físicas reales que rigen los sistemas de propulsión por rejillas electrostáticas:</p>
-                    
-                    <div class="equation-container">
-                        <div id="eq-ve">$$v_e = \sqrt{\frac{2 \cdot q \cdot V}{m}}$$</div>
-                        <div class="eq-expl"><strong>Velocidad Cinemática de Escape:</strong> Deducción de la energía cinética de un ion monovalente acelerado. Donde $q$ representa la carga elemental del electrón ($1.602 \times 10^{-19}\text{ C}$), $V$ es el voltaje de aceleración aplicado y $m$ representa la masa atómica del propelente seleccionado.</div>
-                    </div>
-
-                    <div class="equation-container">
-                        <div id="eq-pe">$$P_e = Q_{th} \cdot \eta_{\text{brayton}}$$</div>
-                        <div class="eq-expl"><strong>Conversión de Energía Útil:</strong> Potencia eléctrica neta inyectada a la Unidad de Procesamiento de Potencia (PPU), asumiendo una eficiencia de ciclo dinámico cerrado de $\eta_{\text{brayton}} = 0.35$.</div>
-                    </div>
-
-                    <div class="equation-container">
-                        <div id="eq-temp">$$T = \left[ \frac{Q_{\text{desecho}}}{\varepsilon \cdot \sigma \cdot A} \right]^{\frac{1}{4}}$$</div>
-                        <div class="eq-expl"><strong>Equilibrio Térmico Estacionario (Ley de Stefan-Boltzmann):</strong> Temperatura absoluta en Kelvin requerida para radiar al espacio el calor sobrante ($Q_{\text{desecho}} = Q_{th} - P_e$). Se calcula usando una emisividad de superficie $\varepsilon = 0.90$ y la constante de Stefan-Boltzmann $\sigma = 5.67 \times 10^{-8}\text{ W/m}^2\text{K}^4$.</div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="tab-defense" class="tab-content">
-                <h2 class="section-title">Sistema Unificado</h2>
-
-                <div class="tech-block">
-                    <h3>Perfil de Misión Científica y Destino Concreto <span class="badge">Caso de estudio</span></h3>
-                    <p>Para dotar esta arquitectura de un propósito científico sólido, el modelo toma como referencia una misión automatizada de larga duración hacia el asteroide metálico <strong>16 Psyche</strong>.</p>
-                    <ul>
-                        <li><strong>Objetivo Científico:</strong> Mapeo de composición metalúrgica profunda y caracterización geomorfológica mediante espectrometría de masas, altimetría láser y radares de penetración de subsuelo.</li>
-                        <li><strong>Duración Estimada:</strong> Ventana de tránsito directo de 2.4 años hacia el Cinturón Principal con empuje constante (ahorro del 45% del tiempo de viaje en comparación con trayectorias químicas clásicas).</li>
-                        <li><strong>Justificación Física (NEP vs Química/Solar):</strong> Al alejarse de la Tierra, la irradiancia solar decae críticamente bajo la ley del cuadrado inverso ($1/r^2$). Esto causa que los sistemas fotovoltaicos (SEP) exijan paneles de proporciones kilométricas inviables para el lanzamiento. Asimismo, la propulsión química tradicional penaliza la masa útil debido a la inmensa carga muerta de combustible requerida. La densidad energética del reactor de fisión asegura potencia eléctrica masiva ininterrumpida en el espacio profundo.</li>
-                    </ul>
-                </div>
-                
-                <div class="tech-block">
-                    <h3>1. Comparativa de Sistemas y Envolventes Operativas</h3>
-                    <p>La propulsión espacial se divide en tres grandes categorías según su densidad de energía y mecanismos de empuje. La propulsión química tradicional genera un empuje elevado pero posee un Impulso Específico muy bajo ($I_{sp} \approx 450\text{ s}$), lo que satura la masa de lanzamiento con propelente muerto. Los sistemas solares eléctricos (SEP) aumentan drásticamente el $I_{sp}$, pero su viabilidad disminuye exponencialmente con la distancia debido a la atenuación solar ($1/r^2$), limitando críticamente el suministro de energía en regiones exteriores.</p>
-                    <p>La <strong>Propulsión Nuclear Eléctrica (NEP)</strong> resuelve esta limitación integrando un reactor de fisión de alta temperatura independiente del flujo solar, operando como una planta de energía constante en el espacio profundo.</p>
-                </div>
-                
-                <div class="tech-block">
-                    <h3>2. Justificación Técnica y Matriz de Riesgos Críticos </h3>
-                    <p>El balance energético del sistema se fundamenta en un acoplamiento riguroso de potencia. Del total de calor bruto generado ($500\text{ kW}_t$), el Ciclo Brayton Cerrado opera con una eficiencia óptima estimada del 35%, transformándola en $175\text{ kW}_e$ de potencia eléctrica útil para los propulsores iónicos, derivando el remanente hacia el lazo de rechazo térmico. No obstante, la viabilidad estructural exige el análisis y mitigación de fallas críticas de materiales:</p>
-                    <table class="tech-table">
-                        <thead>
-                            <tr>
-                                <th>Riesgo Técnico Identificado</th>
-                                <th>Impacto Físico en la Arquitectura</th>
-                                <th>Estrategia de Mitigación Estructural</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Erosión de Rejillas Iónicas</strong></td>
-                                <td>El bombardeo continuo de iones desalineados degrada el recubrimiento de las rejillas aceleradoras de molibdeno.</td>
-                                <td>Uso de <strong>Criptón</strong> a densidades estables para optimizar la sección eficaz de colisión electrostática.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Fatiga Térmica Crítica</strong></td>
-                                <td>Altos gradientes de temperatura constantes entre el núcleo activo (&gt;1200 K) y los radiadores expuestos al vacío.</td>
-                                <td>Conductos de aleaciones refractarias de Tántalo/Renio dotados de juntas de dilatación flexibles.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Blindaje Radiológico Pesado</strong></td>
-                                <td>El flujo de neutrones rápidos y rayos gamma emitido degrada los semiconductores de la aviónica central.</td>
-                                <td>Configuración de un <strong>Blindaje de Sombra Cónico</strong> optimizado en capas de Hidruro de Líio (LiH) y Tungsteno.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                
-                <div class="tech-block">
-                    <h3>3. Estrategia de Escalabilidad Modular del Bloque Motor </h3>
-                    <p>La planta motriz ha sido diseñada bajo un principio modular estándar (Power Block). Este bloque puede ser adaptado o apilado para cubrir un amplio espectro de misiones sin necesidad de rediseñar los subsistemas núcleo:</p>
-                    <div class="grid-scalability">
-                        <div class="scale-card">
-                            <h4>Misiones Pequeñas Cooperativas <span>(100 kWe)</span></h4>
-                            <p>Configuración compacta optimizada para micro-reactores. Destinada a orbitadores científicos ágiles y sondas de exploración en trayectorias directas a cometas o asteroides troyanos.</p>
-                        </div>
-                        <div class="scale-card">
-                            <h4>Transporte Logístico Pesado <span>(1 MWe)</span></h4>
-                            <p>Remolcadores espaciales pesados (Space Tugs) diseñados para transferir de forma automatizada infraestructuras, suministros y módulos habitables entre órbitas LEO, cislunares y marcianas.</p>
-                        </div>
-                        
-                        <div class="scale-card">
-                            <h4>Constelaciones en Órbitas LEO <span>(Megaconstelaciones)</span></h4>
-                            <p>Módulos de energía integrados para satélites masivos de telecomunicaciones o defensa que exijan maniobrabilidad orbital extrema, cambios continuos de inclinación y evasión autónoma de basura espacial.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="tech-block">
-                    <h3>4. Restricciones Regulatorias y Marco Jurídico Internacional </h3>
-                    <p>El despliegue operacional de fuentes de energía nucleares en el espacio ultraterrestre está rígidamente regulado por el derecho internacional. Esta arquitectura se encuadra estrictamente bajo los lineamientos del "Tratado del Espacio Ultraterrestre de 1967" y los Principios de las Naciones Unidas Relativos a la Utilización de Fuentes de Energía Nuclear en el Espacio (1992).</p>
-                    <p>Para mitigar cualquier tipo de riesgo radiológico sobre la biosfera, el diseño prohíbe físicamente la activación del reactor en la atmósfera terrestre o en órbitas bajas propensas al decaimiento rápido. El sistema permanece inerte durante el lanzamiento unconventional y solo se activa una vez alcanzada una Órbita Segura Permanente (Safe Orbit).</p>
-                    <h4>Fuente de Referencia:</h4>
-                    <a href="https://www.unoosa.org/pdf/publications/STSPACE11S.pdf" class="source-link" target="_blank">→ Tratados y principios de las Naciones Unidas sobre el espacio ultraterrestre</a>
-                </div>
-                
-                <div class="tech-block">
-                    <h3>5. Capacidades y Ecosistema de Producción</h3>
-                    <ul>
-                        <li><strong>Ingeniería Nuclear:</strong> La <strong>CNEA</strong> (Comisión Nacional de Energía Atómica) cuenta con el conocimiento técnico para el modelado neutrónico y el diseño de núcleos compactos, respaldado por hitos como el desarrollo del reactor modular de potencia CAREM.</li>
-                        <li><strong>Integración Aeroespacial:</strong> Empresas como <strong>INVAP S.E.</strong> poseen la infraestructura necesaria para la fabricación estructural, electrónica de control de alta confiabilidad y la realización de ensayos ambientales en cámaras térmicas de alto vacío.</li>
-                    </ul>
-                    
-                    <div class="source-box">
-                        <h4>Fuentes Científicas de Referencia:</h4>
-                        <a href="https://www.nasa.gov/tdm/fission-surface-power/" class="source-link" target="_blank">→ NASA Technology Demonstrations: Fission Power Heat Rejection Systems</a>
-                    </div>
-                </div>
-            </div>
-        </main>
+        <div id="alert" class="alert-box safe">
+            SISTEMA TÉRMICO ESTABLE
+        </div>
     </div>
 
     <script>
-        const q = 1.602176634e-19; 
-        const NA = 6.02214076e23;  
+        // --- CONSTANTES FÍSICAS (Del informe de Ironside Team) ---
+        const Q_disipada = 325000; // 325 kWt en Watts
+        const epsilon = 0.90;      // Emisividad
+        const sigma = 5.670e-8;    // Constante de Stefan-Boltzmann
+        const q_carga = 1.602e-19; // Carga del ion
+        const m_Kr = 83.798 * 1.6605e-27; // Masa del átomo de Criptón en kg
+        const m_Xe = 131.293 * 1.6605e-27; // Masa del átomo de Xenón en kg
+        const g0 = 9.81;
 
-        const masses = {
-            krypton: 83.798 / (NA * 1000), 
-            xenon: 131.293 / (NA * 1000)   
-        };
+        // --- CONFIGURACIÓN DE LA ESCENA THREE.JS ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x05050a, 0.005);
 
-        let scene, camera, renderer, controls, rocketGroup, starfield;
-        let ionBeamMesh, radiatorLeft, radiatorRight, reactorCoreFission;
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(20, 5, 25);
 
-        function init3DEnvironment() {
-            const container = document.getElementById('canvas-3d-target');
-            const w = container.clientWidth;
-            const h = container.clientHeight;
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
 
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x060913);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
 
-            camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
-            camera.position.set(0, 4, 20);
+        // --- ILUMINACIÓN DEL ESPACIO ---
+        const ambientLight = new THREE.AmbientLight(0x222233);
+        scene.add(ambientLight);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(w, h);
-            renderer.setPixelRatio(window.devicePixelRatio);
-            container.appendChild(renderer.domElement);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        sunLight.position.set(50, 30, 50);
+        scene.add(sunLight);
 
-            controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.05;
-            controls.maxDistance = 40;
-            controls.minDistance = 5;
-
-            const ambientLight = new THREE.AmbientLight(0x555555);
-            scene.add(ambientLight);
-
-            const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
-            sunLight.position.set(15, 20, 10);
-            scene.add(sunLight);
-
-            const nebulaLight = new THREE.DirectionalLight(0x00f0ff, 0.5); 
-            nebulaLight.position.set(-15, -10, -10);
-            scene.add(nebulaLight);
-
-            generateStarfield();
-
-            rocketGroup = new THREE.Group();
-            buildDeepSpaceNEPGeometry();
-            scene.add(rocketGroup);
-
-            window.addEventListener('resize', onWindowResize);
-            animate();
+        // --- CREACIÓN DE FONDO DE ESTRELLAS ---
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 1500;
+        const starPositions = new Float32Array(starsCount * 3);
+        for(let i=0; i<starsCount*3; i++) {
+            starPositions[i] = (Math.random() - 0.5) * 500;
         }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.5, sizeAttenuation: true });
+        const starField = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(starField);
 
-        function buildDeepSpaceNEPGeometry() {
-            // Materiales de la maquinaría interna
-            const matFuelRods = new THREE.MeshStandardMaterial({ color: 0xff3300, emissive: 0xaa1100, roughness: 0.2 });
-            const matPropellantTanks = new THREE.MeshStandardMaterial({ color: 0x00aaff, roughness: 0.4, metalness: 0.7 });
-            const matInternalTruss = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.9, roughness: 0.2 });
+        // --- MODELADO DE LA NAVE ESPACIAL (INGENIERÍA REAL) ---
+        const spaceship = new THREE.Group();
+        scene.add(spaceship);
 
-            // Materiales del fuselaje holográfico / Silueta de Rayos X
-            const matHoloShell = new THREE.MeshStandardMaterial({ 
-                color: 0x00f0ff, 
-                wireframe: true, 
-                transparent: true, 
-                opacity: 0.15,
-                blending: THREE.NormalBlending
-            });
-            const matShield = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.6, metalness: 0.5 });
-            const matTruss = new THREE.MeshStandardMaterial({ color: 0x8a909a, roughness: 0.3, metalness: 0.9 });
-            const matRadiator = new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.7, metalness: 0.3 });
-            const matIonPlume = new THREE.MeshBasicMaterial({ 
-                color: 0x00f0ff, 
-                transparent: true, 
-                opacity: 0.8,
-                blending: THREE.AdditiveBlending 
-            });
+        // Materiales
+        const matReactor = new THREE.MeshBasicMaterial({ color: 0xff4500 }); // Naranja caliente
+        const matMetalOscuro = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.5, metalness: 0.8 });
+        const matMetalClaro = new THREE.MeshStandardMaterial({ color: 0x888a90, roughness: 0.3, metalness: 0.9 });
+        const matCarbono = new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.9, metalness: 0.1 }); // Radiadores
+        const matEscudo = new THREE.MeshStandardMaterial({ color: 0x3a3d45, roughness: 0.4, metalness: 0.7 });
 
-            // ==========================================
-            // 1. MAQUINARIA INTERNA (Visible por transparencia)
-            // ==========================================
-            
-            // Núcleo Activo de Fisión (Barras de Combustible)
-            const geomCore = new THREE.CylinderGeometry(0.25, 0.25, 0.9, 12);
-            reactorCoreFission = new THREE.Mesh(geomCore, matFuelRods);
-            reactorCoreFission.position.y = 5.0;
-            rocketGroup.add(reactorCoreFission);
+        // 1. EL REACTOR NUCLEAR (Extremo superior)
+        const reactorGeo = new THREE.CylinderGeometry(0.6, 0.6, 2, 16);
+        const reactor = new THREE.Mesh(reactorGeo, matReactor);
+        reactor.position.y = 9;
+        spaceship.add(reactor);
 
-            // Tanques de Gas Propelente Esféricos (Subsistema de almacenamiento)
-            const geomTank = new THREE.SphereGeometry(0.4, 16, 16);
-            const tank1 = new THREE.Mesh(geomTank, matPropellantTanks);
-            tank1.position.set(0, -2.1, 0);
-            rocketGroup.add(tank1);
+        // Detalle de la jaula del reactor
+        const jaulaGeo = new THREE.CylinderGeometry(0.7, 0.7, 2.2, 8, 1, true);
+        const jaulaMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true });
+        const jaula = new THREE.Mesh(jaulaGeo, jaulaMat);
+        jaula.position.y = 9;
+        spaceship.add(jaula);
 
-            const tank2 = new THREE.Mesh(geomTank, matPropellantTanks);
-            tank2.position.set(0, -2.9, 0);
-            rocketGroup.add(tank2);
+        // 2. EL ESCUDO DE SOMBRA (Cono protector de radiación)
+        const escudoGeo = new THREE.ConeGeometry(1.5, 1, 16);
+        const escudo = new THREE.Mesh(escudoGeo, matEscudo);
+        escudo.position.y = 7.5;
+        escudo.rotation.x = Math.PI; // Apunta hacia abajo tapando la nave
+        spaceship.add(escudo);
 
-            // Tuberías de acoplamiento del Ciclo Brayton
-            const geomPipe = new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8);
-            const braytonPipe = new THREE.Mesh(geomPipe, matInternalTruss);
-            braytonPipe.position.set(0, 3.2, 0);
-            rocketGroup.add(braytonPipe);
+        // 3. EL MÁSTIL DE SEGURIDAD ESTRUCTURAL (15 metros representados a escala)
+        const mastilGeo = new THREE.CylinderGeometry(0.15, 0.15, 10, 8);
+        const mastil = new THREE.Mesh(mastilGeo, matMetalOscuro);
+        mastil.position.y = 2;
+        spaceship.add(mastil);
 
+        // Estructura en rejilla visual sobre el mástil para realismo de andamio espacial
+        const andamioGeo = new THREE.CylinderGeometry(0.4, 0.4, 10, 6, 10, true);
+        const andamioMat = new THREE.MeshBasicMaterial({ color: 0x444d5a, wireframe: true });
+        const andamio = new THREE.Mesh(andamioGeo, andamioMat);
+        andamio.position.y = 2;
+        spaceship.add(andamio);
 
-            // ==========================================
-            // 2. CORAZA EXTERIOR HOLOGRÁFICA (Silueta del cohete)
-            // ==========================================
+        // 4. RADIADORES GIGANTES (Alas de disipación térmica)
+        const radiadorIzqGeo = new THREE.BoxGeometry(4, 8, 0.05);
+        const radIzq = new THREE.Mesh(radiadorIzqGeo, matCarbono);
+        radIzq.position.set(-2.4, 3, 0);
+        spaceship.add(radIzq);
 
-            // Silueta del Compartimento del Reactor (Superior)
-            const geomHullTop = new THREE.CylinderGeometry(0.55, 0.55, 1.3, 16);
-            const hullTop = new THREE.Mesh(geomHullTop, matHoloShell);
-            hullTop.position.y = 5.0;
-            rocketGroup.add(hullTop);
+        const radiadorDerGeo = new THREE.BoxGeometry(4, 8, 0.05);
+        const radDer = new THREE.Mesh(radiadorDerGeo, matCarbono);
+        radDer.position.set(2.4, 3, 0);
+        spaceship.add(radDer);
 
-            // Cúpula o cono frontal de la silueta
-            const geomConeTop = new THREE.ConeGeometry(0.55, 0.6, 16);
-            const coneTop = new THREE.Mesh(geomConeTop, matHoloShell);
-            coneTop.position.y = 5.95;
-            rocketGroup.add(coneTop);
+        // 5. MÓDULO DE CARGA ÚTIL Y ELECTRÓNICA (Zona Fría y protegida)
+        const cargaUtilGeo = new THREE.CylinderGeometry(1.2, 1.2, 2.5, 16);
+        const cargaUtil = new THREE.Mesh(cargaUtilGeo, matMetalClaro);
+        cargaUtil.position.y = -4;
+        spaceship.add(cargaUtil);
 
-            // Silueta del Módulo de Popa (Donde están los tanques y motores)
-            const geomHullBottom = new THREE.CylinderGeometry(1.05, 1.05, 1.9, 16);
-            const hullBottom = new THREE.Mesh(geomHullBottom, matHoloShell);
-            hullBottom.position.y = -2.5;
-            rocketGroup.add(hullBottom);
+        // Tanques esféricos de gas propelente (Criptón/Xenón)
+        const tanqueGeo = new THREE.SphereGeometry(0.5, 16, 16);
+        const matTanque = new THREE.MeshStandardMaterial({ color: 0x00aaff, roughness: 0.2, metalness: 0.9 });
+        
+        const tanque1 = new THREE.Mesh(tanqueGeo, matTanque);
+        tanque1.position.set(0.5, -4, 0.7);
+        spaceship.add(tanque1);
 
+        const tanque2 = new THREE.Mesh(tanqueGeo, matTanque);
+        tanque2.position.set(-0.5, -4, -0.7);
+        spaceship.add(tanque2);
 
-            // ==========================================
-            // 3. ESTRUCTURAS COMPLEMENTARIAS
-            // ==========================================
+        // 6. MOTOR IÓNICO DE REJILLAS (Extremo inferior)
+        const motorGeo = new THREE.CylinderGeometry(0.8, 0.6, 1.2, 16);
+        const motor = new THREE.Mesh(motorGeo, matMetalOscuro);
+        motor.position.y = -5.8;
+        spaceship.add(motor);
 
-            // Escudo de Sombra Radiológica (Opaco por seguridad de diseño)
-            const geomShield = new THREE.CylinderGeometry(0.55, 1.1, 0.6, 16);
-            const shield = new THREE.Mesh(geomShield, matShield);
-            shield.position.y = 4.05;
-            rocketGroup.add(shield);
+        // Rejilla de aceleración electroestática
+        const rejillaGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.1, 16);
+        const rejillaMat = new THREE.MeshBasicMaterial({ color: 0x00ffff, wireframe: true });
+        const rejilla = new THREE.Mesh(rejillaGeo, rejillaMat);
+        rejilla.position.y = -6.4;
+        spaceship.add(rejilla);
 
-            // Viga estructural central de extensión larga
-            const geomTruss = new THREE.CylinderGeometry(0.12, 0.12, 5.0, 8);
-            const truss = new THREE.Mesh(geomTruss, matTruss);
-            truss.position.y = 1.25;
-            rocketGroup.add(truss);
-
-            // PANELES RADIADORES DINÁMICOS (Escalables por código)
-            // Ancho inicial de 1, altura de 3.8. El pivote lateral se ajusta usando un subgrupo.
-            const geomRadBox = new THREE.BoxGeometry(1, 3.8, 0.04);
-            geomRadBox.translate(0.5, 0, 0); // Desplaza el pivote al borde izquierdo de la caja
-            
-            radiatorLeft = new THREE.Mesh(geomRadBox, matRadiator);
-            radiatorLeft.position.set(0.12, 1.5, 0);
-            rocketGroup.add(radiatorLeft);
-
-            // Para el radiador derecho, invertimos la geometría rotándola o trasladándola en sentido contrario
-            const geomRadBoxR = new THREE.BoxGeometry(1, 3.8, 0.04);
-            geomRadBoxR.translate(-0.5, 0, 0); // Desplaza el pivote al borde derecho
-            radiatorRight = new THREE.Mesh(geomRadBoxR, matRadiator);
-            radiatorRight.position.set(-0.12, 1.5, 0);
-            rocketGroup.add(radiatorRight);
-
-            // Rejilla electrostática del motor iónico
-            const geomGrid = new THREE.CylinderGeometry(0.8, 0.6, 0.4, 16);
-            const thrusterGrid = new THREE.Mesh(geomGrid, matShield);
-            thrusterGrid.position.y = -3.65;
-            rocketGroup.add(thrusterGrid);
-
-            // Pluma de plasma reactivo iónico
-            const geomPlasma = new THREE.ConeGeometry(0.45, 2.5, 16);
-            geomPlasma.translate(0, -1.25, 0); // Mueve el pivote a la base del cono
-            ionBeamMesh = new THREE.Mesh(geomPlasma, matIonPlume);
-            ionBeamMesh.position.y = -3.85;
-            rocketGroup.add(ionBeamMesh);
-
-            rocketGroup.position.y = -0.5;
-        }
-
-        function generateStarfield() {
-            const starGeometry = new THREE.BufferGeometry();
-            const starCount = 1000;
-            const starPositions = new Float32Array(starCount * 3);
-
-            for(let i = 0; i < starCount * 3; i += 3) {
-                const u = Math.random();
-                const v = Math.random();
-                const theta = u * 2.0 * Math.PI;
-                const phi = Math.acos(2.0 * v - 1.0);
-                const radius = 80 + Math.random() * 20;
-
-                starPositions[i] = radius * Math.sin(phi) * Math.cos(theta);
-                starPositions[i+1] = radius * Math.sin(phi) * Math.sin(theta);
-                starPositions[i+2] = radius * Math.cos(phi);
-            }
-
-            starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-            const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.2 });
-            starfield = new THREE.Points(starGeometry, starMaterial);
-            scene.add(starfield);
-        }
-
-        function calculatePhysics() {
-            const propellantType = document.getElementById('propellant').value;
-            const V = parseFloat(document.getElementById('voltage').value);
-            const Q_th_kW = parseFloat(document.getElementById('power').value);
-            const A = parseFloat(document.getElementById('area').value);
-
-            document.getElementById('voltage-val').innerText = V + " V";
-            document.getElementById('power-val').innerText = Q_th_kW + " kW";
-            document.getElementById('area-val').innerText = A + " m²";
-
-            const m = masses[propellantType];
-            const v_e = Math.sqrt((2 * q * V) / m); 
-            const v_e_kms = v_e / 1000;             
-            const isp = v_e / 9.80665;              
-
-            const eta_brayton = 0.35;
-            const P_e_kW = Q_th_kW * eta_brayton;
-            const Q_disipado_W = (Q_th_kW - P_e_kW) * 1000; 
-
-            const epsilon = 0.90; 
-            const sigma = 5.670374419e-8; 
-            
-            const T_fourth = Q_disipado_W / (epsilon * sigma * A);
-            const T_kelvin = Math.pow(T_fourth, 0.25);
-            const T_celsius = T_kelvin - 273.15;
-
-            // ==========================================
-            // MODIFICACIONES VISUALES INTERACTIVAS REALES
-            // ==========================================
-
-            // 1. ESCALAMIENTO REAL DE LOS RADIADORES (Refleja el valor real de los m²)
-            if (radiatorLeft && radiatorRight) {
-                // Mapeamos el área (40 a 300) a un factor de escala geométrica lógica (0.5 a 4.0)
-                const scaleAreaFactor = 0.5 + ((A - 40) / 260) * 3.5;
-                radiatorLeft.scale.x = scaleAreaFactor;
-                radiatorRight.scale.x = scaleAreaFactor;
-
-                // Aplicar cambio de color térmico reactivo
-                const heatRatio = Math.min(Math.max((T_celsius - 40) / 310, 0), 1); 
-                const thermalColor = new THREE.Color(0x11151c).lerp(new THREE.Color(0xff3300), heatRatio * 0.6);
-                radiatorLeft.material.color = thermalColor;
-                radiatorRight.material.color = thermalColor;
-            }
-
-            // 2. INTENSIDAD DE LA PLUMA DE PLASMA SEGÚN LA POTENCIA ELÉCTRICA NET
-            if (ionBeamMesh) {
-                const scalePlumeHeight = 0.5 + (V / 2500) * 1.2; 
-                const scalePlumeWidth = 0.6 + (P_e_kW / 175) * 0.9; // Más grueso si hay más kWe
-                
-                ionBeamMesh.scale.set(scalePlumeWidth, scalePlumeHeight, scalePlumeWidth);
-                // Ajustar el brillo u opacidad de la pluma según la energía inyectada
-                ionBeamMesh.material.opacity = Math.min(0.4 + (P_e_kW / 500), 1.0);
-            }
-
-            // 3. INTENSIDAD DE INCANDESCENCIA DEL NÚCLEO (Maquinaria interna reactiva)
-            if (reactorCoreFission) {
-                // A mayor Q_th, las barras de combustible brillan con un rojo/naranja más vivo
-                const coreHeatRatio = (Q_th_kW - 100) / 1400;
-                const coreEmissive = new THREE.Color(0x550000).lerp(new THREE.Color(0xff3300), coreHeatRatio);
-                reactorCoreFission.material.emissive = coreEmissive;
-            }
+        // Pluma de Plasma del Propulsor (El haz de iones acelerados)
+        const plasmaGeo = new THREE.ConeGeometry(0.6, 4, 16, 1, true);
+        const plasmaMat = new THREE.MeshBasicMaterial({ 
+            color: 0x00f0ff, 
+            transparent: true, 
+            opacity: 0.6, 
+            side: THREE.DoubleSide 
+        });
+        const plasma = new THREE.Mesh(plasmaGeo, plasmaMat);
+        plasma.position.y = -8.4;
+        plasma.rotation.x = Math.PI; // Apunta hacia abajo
+        spaceship.add(plasma);
 
 
-            const noteBox = document.getElementById('propellant-note');
-            if(propellantType === 'krypton') {
-                noteBox.innerHTML = "<span style='color: var(--primary); font-weight:500;'>Criptón:</span> Opción estratégica y de costo eficiente. Reduce la erosión por bombardeo iónico.";
+        // --- LÓGICA DE FÓRMULAS FÍSICAS E INTERACTIVIDAD ---
+        const sliderArea = document.getElementById('slider-area');
+        const sliderVoltage = document.getElementById('slider-voltage');
+        const selectPropelente = document.getElementById('propelente-select');
+
+        const labelArea = document.getElementById('area-val');
+        const labelVolt = document.getElementById('volt-val');
+        const labelTemp = document.getElementById('temp-val');
+        const labelVe = document.getElementById('ve-val');
+        const labelIsp = document.getElementById('isp-val');
+        const alertBox = document.getElementById('alert');
+
+        function actualizarSimulacion() {
+            const area = parseFloat(sliderArea.value);
+            const volt = parseFloat(sliderVoltage.value);
+            const propelente = selectPropelente.value;
+
+            labelArea.innerText = area + " m²";
+            labelVolt.innerText = volt + " V";
+
+            // 1. Ley de Stefan-Boltzmann para temperatura del radiador
+            // Trad = (Q_disipada / (epsilon * sigma * Area)) ^ 0.25
+            const T_rad_K = Math.pow(Q_disipada / (epsilon * sigma * area), 0.25);
+            const T_rad_C = T_rad_K - 273.15;
+            labelTemp.innerText = T_rad_C.toFixed(1) + " °C";
+
+            // Modificación visual del tamaño de las alas de radiación en el simulador
+            const escalaAncho = area / 120; // 120 es el valor nominal
+            radIzq.scale.x = escalaAncho;
+            radDer.scale.x = escalaAncho;
+
+            // Gestión de alertas del sistema térmico
+            if (T_rad_C >= 120 && T_rad_C <= 650) {
+                alertBox.innerText = "ESTADO TÉRMICO OPERATIVO (SEGURO)";
+                alertBox.className = "alert-box safe";
+                matReactor.color.setHex(0xff5500); // Temperatura estable naranja
+            } else if (T_rad_C > 650) {
+                alertBox.innerText = "ALERTA: SOBRECALENTAMIENTO CRÍTICO";
+                alertBox.className = "alert-box danger";
+                matReactor.color.setHex(0xff0000); // Reactor sobrecalentado rojo brillante
             } else {
-                noteBox.innerHTML = "<span style='color: var(--secondary); font-weight:500;'>Xenón:</span> Mayor masa atómica que optimiza la densidad de empuje total.";
+                alertBox.innerText = "SISTEMA SUBOPTIMIZADO (PESO MUERTO)";
+                alertBox.className = "alert-box warning";
+                matReactor.color.setHex(0xffaa00); // Frío amarillo
             }
 
-            document.getElementById('out-ve').innerText = v_e_kms.toFixed(1);
-            document.getElementById('out-isp').innerText = Math.round(isp);
-            document.getElementById('out-pe').innerText = Math.round(P_e_kW);
-            document.getElementById('out-temp').innerText = T_celsius.toFixed(1);
+            // 2. Velocidad de escape y masa del ion
+            const m_ion = (propelente === "Kr") ? m_Kr : m_Xe;
+            const Ve = Math.sqrt((2 * q_carga * volt) / m_ion); // m/s
+            const Ve_km_s = Ve / 1000;
+            labelVe.innerText = Ve_km_s.toFixed(2) + " km/s";
 
-            const statusBox = document.getElementById('thermal-status');
-            if (T_celsius > 350) {
-                statusBox.className = "status-box invalid";
-                statusBox.innerHTML = "<strong>DISEÑO INVIABLE:</strong> La temperatura operativa de los radiadores (" + T_celsius.toFixed(1) + "°C) supera el límite de fatiga térmica de las aleaciones de soporte (350°C). Incremente el área de radiadores o disminuya la potencia térmica.";
-            } else if (T_celsius < 40) {
-                statusBox.className = "status-box warning";
-                statusBox.innerHTML = "<strong>ALERTA DE FLUIDO:</strong> La temperatura de balance térmico es baja (" + T_celsius.toFixed(1) + "°C). Existe riesgo latente de congelamiento o transición de fase incompleta.";
-            } else {
-                statusBox.className = "status-box valid";
-                statusBox.innerHTML = "<strong>CONCEPCIÓN TÉRMICA VIABLE:</strong> Equilibrio térmico estacionario estable a " + T_celsius.toFixed(1) + "°C, las tasas de disipación cierran bajo las envolventes operativas de referencia.";
-            }
+            // 3. Impulso Específico (Isp)
+            const Isp = Ve / g0;
+            labelIsp.innerText = Isp.toFixed(0) + " s";
+
+            // Modificación visual del haz de plasma del motor según el voltaje aplicado
+            plasma.scale.set(1, volt / 2500, 1);
+            plasma.position.y = -6.4 - (2 * (volt / 2500));
         }
 
-        function resetView() {
-            camera.position.set(0, 4, 20);
-            controls.target.set(0, 0, 0);
-            controls.update();
-        }
+        // Event Listeners para actualizar todo al mover sliders
+        sliderArea.addEventListener('input', actualizarSimulacion);
+        sliderVoltage.addEventListener('input', actualizarSimulacion);
+        selectPropelente.addEventListener('change', actualizarSimulacion);
 
-        function onWindowResize() {
-            const container = document.getElementById('canvas-3d-target');
-            if(!container) return;
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
-        }
+        // Inicialización
+        actualizarSimulacion();
 
-        function switchTab(event, tabId) {
-            const tabs = document.getElementsByClassName('tab-content');
-            for (let i = 0; i < tabs.length; i++) {
-                tabs[i].classList.remove('active');
-            }
-            
-            const buttons = document.getElementsByClassName('tab-btn');
-            for (let i = 0; i < buttons.length; i++) {
-                buttons[i].classList.remove('active');
-            }
-            
-            document.getElementById(tabId).classList.add('active');
-            event.currentTarget.classList.add('active');
-
-            if(tabId === 'tab-dashboard') {
-                setTimeout(onWindowResize, 20);
-            }
-        }
-
+        // --- BUCLE DE ANIMACIÓN (RENDER) ---
         function animate() {
             requestAnimationFrame(animate);
 
-            if (rocketGroup) {
-                rocketGroup.rotation.y += 0.002;
-            }
+            // Rotamos la nave de forma sutil para mostrar el modelo 3D
+            spaceship.rotation.y += 0.003;
 
-            if (starfield) {
-                starfield.rotation.y += 0.0001;
-            }
+            // Efecto de fluctuación sutil en el plasma para simular flujo de iones
+            plasma.scale.x = 1 + Math.sin(Date.now() * 0.05) * 0.05;
+            plasma.scale.z = 1 + Math.sin(Date.now() * 0.05) * 0.05;
 
             controls.update();
             renderer.render(scene, camera);
         }
+        animate();
 
-        window.onload = function() {
-            init3DEnvironment();
-            calculatePhysics();
-            setTimeout(onWindowResize, 50);
-        };
+        // Ajuste en caso de cambiar el tamaño de pantalla del navegador
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
     </script>
 </body>
 </html>
