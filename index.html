@@ -617,7 +617,7 @@
                     <div class="output-card">
                         <div class="label">Impulso Específico (I<sub>sp</sub>)</div>
                         <div id="out-isp" class="value">0</div>
-                        <div class="unit">s</div>
+                        <div class="unit">segundos</div>
                     </div>
                     <div class="output-card">
                         <div class="label">Potencia Eléctrica (P<sub>e</sub>)</div>
@@ -975,9 +975,9 @@
             const A = parseFloat(document.getElementById('area').value);
 
 
-            document.getElementById('voltage-val').innerText = V + " Voltios";
-            document.getElementById('power-val').innerText = Q_th_kW + " kWt (kilo Watts térmicos)";
-            document.getElementById('area-val').innerText = A + " m² (metros cuadrados)";
+            document.getElementById('voltage-val').innerText = V + " V";
+            document.getElementById('power-val').innerText = Q_th_kW + " kWt";
+            document.getElementById('area-val').innerText = A + " m²";
 
             // calculo de velocidad de escape e impulso especifico
             const m = masses[propellantType];
